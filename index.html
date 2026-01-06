@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PORTFOLIO | TECH & ART</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;600;900&family=JetBrains+Mono:wght@100;400&display=swap');
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #050505;
+            color: #e5e5e5;
+            overflow-x: hidden;
+        }
+
+        .font-mono {
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        /* カスタムスクロールバー */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #111;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #444;
+        }
+
+        /* ユーティリティ */
+        .blend-mode-difference {
+            mix-blend-mode: difference;
+        }
+        
+        /* グリッチエフェクト（ホバー時） */
+        .glitch-hover:hover {
+            animation: glitch 0.3s cubic-bezier(.25, .46, .45, .94) both infinite;
+            color: #fff;
+        }
+        @keyframes glitch {
+            0% { transform: translate(0) }
+            20% { transform: translate(-2px, 2px) }
+            40% { transform: translate(-2px, -2px) }
+            60% { transform: translate(2px, 2px) }
+            80% { transform: translate(2px, -2px) }
+            100% { transform: translate(0) }
+        }
+
+        /* 画像オーバーレイ */
+        .work-item:hover .work-overlay {
+            opacity: 1;
+        }
+        .work-item:hover img {
+            filter: grayscale(0%) contrast(1.1);
+            transform: scale(1.02);
+        }
+
+        /* ローディングカーテン */
+        #loader {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #000;
+            z-index: 9999;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: transform 0.8s cubic-bezier(0.8, 0, 0.2, 1);
+        }
+        .loader-hide {
+            transform: translateY(-100%);
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-white selection:text-black">
+
+    <!-- ローディング画面 -->
+    <div id="loader">
+        <div class="font-mono text-xs md:text-sm tracking-widest animate-pulse">
+            INITIALIZING SYSTEM... <span id="progress">00</span>%
+        </div>
+    </div>
+
+    <!-- 背景Canvas (Network/Particles) -->
+    <canvas id="bgCanvas" class="fixed top-0 left-0 w-full h-full -z-10 opacity-60"></canvas>
+
+    <!-- ナビゲーション (四隅固定スタイル) -->
+    <header class="fixed top-0 left-0 w-full z-50 p-6 md:p-10 pointer-events-none mix-blend-difference text-white">
+        <div class="flex justify-between items-start pointer-events-auto">
+            <!-- Logo Area -->
+            <div class="flex flex-col gap-1 group cursor-pointer">
+                <h1 class="text-xl md:text-2xl font-black tracking-tighter leading-none group-hover:opacity-70 transition-opacity">
+                    MY PORTFOLIO<br>
+                    <span class="font-mono text-[10px] font-normal tracking-widest opacity-80">R&D / DESIGN / CODE</span>
+                </h1>
+            </div>
+
+            <!-- Menu Trigger -->
+            <button onclick="toggleMenu()" class="group flex flex-col items-end gap-1.5 cursor-pointer">
+                <span class="w-8 h-[2px] bg-white group-hover:w-10 transition-all duration-300"></span>
+                <span class="w-5 h-[2px] bg-white group-hover:w-10 transition-all duration-300"></span>
+                <span class="font-mono text-[10px] mt-1 tracking-widest">MENU</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- モバイルメニュー (全画面オーバーレイ) -->
+    <div id="mobileMenu" class="fixed inset-0 bg-black z-40 transform translate-x-full transition-transform duration-500 flex flex-col justify-center items-center text-center">
+        <button onclick="toggleMenu()" class="absolute top-10 right-10 text-white font-mono text-sm">[CLOSE]</button>
+        <nav class="flex flex-col gap-8 text-4xl font-bold tracking-tight">
+            <a href="#" onclick="toggleMenu()" class="hover:text-gray-500 transition-colors">WORKS</a>
+            <a href="#" onclick="toggleMenu()" class="hover:text-gray-500 transition-colors">ABOUT</a>
+            <a href="#" onclick="toggleMenu()" class="hover:text-gray-500 transition-colors">CONTACT</a>
+        </nav>
+    </div>
+
+    <main>
+        <!-- ヒーローセクション -->
+        <section class="relative h-screen w-full flex flex-col justify-end pb-20 px-6 md:px-10 overflow-hidden">
+            <!-- 座標表示のようなデコレーション -->
+            <div class="absolute top-1/2 left-6 md:left-10 font-mono text-[10px] text-gray-500 hidden md:block vertical-text">
+                X: 35.6895 N / Y: 139.6917 E<br>
+                SCROLL_Y: <span id="scrollY">0</span>
+            </div>
+
+            <div class="max-w-7xl w-full mx-auto relative z-10">
+                <p class="font-mono text-xs md:text-sm text-gray-400 mb-4 tracking-[0.2em] border-l border-white pl-4">
+                    VISUAL EXPERIMENTS &<br>CREATIVE CODING
+                </p>
+                <h2 class="text-5xl md:text-8xl lg:text-9xl font-black tracking-tighter leading-[0.9] text-white mix-blend-difference mb-8">
+                    DESIGNING<br>
+                    THE UNSEEN<br>
+                    <span class="text-transparent stroke-text" style="-webkit-text-stroke: 1px white;">DATA FLOW</span>
+                </h2>
+            </div>
+
+            <!-- スクロールダウン -->
+            <div class="absolute bottom-10 right-10 md:right-20 flex flex-col items-center gap-4">
+                <div class="w-[1px] h-16 bg-gradient-to-b from-transparent to-white animate-pulse"></div>
+                <span class="font-mono text-[10px] tracking-widest rotate-90 origin-center translate-y-4">SCROLL</span>
+            </div>
+        </section>
+
+        <!-- Marquee / Ticker -->
+        <div class="w-full bg-white text-black py-3 overflow-hidden border-y border-gray-800">
+            <div class="whitespace-nowrap animate-marquee inline-block font-mono text-sm md:text-base font-bold tracking-widest">
+                LATEST PROJECT RELEASED /// WEBGL EXPERIMENT v2.0 /// INTERACTIVE INSTALLATION 2024 /// SYSTEM UPDATE COMPLETE /// 
+                LATEST PROJECT RELEASED /// WEBGL EXPERIMENT v2.0 /// INTERACTIVE INSTALLATION 2024 /// SYSTEM UPDATE COMPLETE /// 
+            </div>
+        </div>
+        <style>
+            .animate-marquee { animation: marquee 20s linear infinite; }
+            @keyframes marquee { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
+        </style>
+
+        <!-- Works Section -->
+        <section class="py-32 px-6 md:px-10 border-b border-gray-900">
+            <div class="max-w-7xl mx-auto">
+                <div class="flex items-end justify-between mb-20 border-b border-gray-800 pb-4">
+                    <h3 class="text-4xl md:text-6xl font-bold tracking-tight">SELECTED WORKS</h3>
+                    <span class="font-mono text-xs md:text-sm text-gray-500">INDEX: 01-04</span>
+                </div>
+
+                <!-- Grid -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-x-10 gap-y-24">
+                    
+                    <!-- Work Item 1 -->
+                    <article class="work-item group cursor-pointer">
+                        <div class="relative overflow-hidden bg-gray-900 aspect-[4/3] mb-6">
+                            <div class="absolute inset-0 bg-gray-800 animate-pulse"></div> 
+                             <!-- Placeholder Image via CSS/Fallbacks -->
+                             <img src="https://images.unsplash.com/photo-1550751827-4bd374c3f58b?auto=format&fit=crop&q=80&w=1000" 
+                                  class="absolute inset-0 w-full h-full object-cover grayscale transition-all duration-700 ease-out opacity-80" 
+                                  alt="Cyberpunk City">
+                            <div class="work-overlay absolute inset-0 bg-black/40 opacity-0 transition-opacity duration-300 flex items-center justify-center backdrop-blur-sm">
+                                <span class="border border-white px-6 py-2 font-mono text-sm tracking-widest hover:bg-white hover:text-black transition-colors">VIEW CASE</span>
+                            </div>
+                        </div>
+                        <div class="flex justify-between items-start border-t border-gray-800 pt-4">
+                            <div>
+                                <h4 class="text-xl md:text-2xl font-bold mb-1 group-hover:text-gray-400 transition-colors">NEURAL NETWORK VISUALIZER</h4>
+                                <p class="text-xs font-mono text-gray-500">WEBGL / THREE.JS / DATA</p>
+                            </div>
+                            <span class="font-mono text-xs border border-gray-800 px-2 py-1">2024</span>
+                        </div>
+                    </article>
+
+                    <!-- Work Item 2 (Offset top) -->
+                    <article class="work-item group cursor-pointer md:mt-20">
+                        <div class="relative overflow-hidden bg-gray-900 aspect-[4/3] mb-6">
+                            <img src="https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&q=80&w=1000" 
+                                 class="absolute inset-0 w-full h-full object-cover grayscale transition-all duration-700 ease-out opacity-80" 
+                                 alt="Abstract Geometry">
+                             <div class="work-overlay absolute inset-0 bg-black/40 opacity-0 transition-opacity duration-300 flex items-center justify-center backdrop-blur-sm">
+                                <span class="border border-white px-6 py-2 font-mono text-sm tracking-widest hover:bg-white hover:text-black transition-colors">VIEW CASE</span>
+                            </div>
+                        </div>
+                        <div class="flex justify-between items-start border-t border-gray-800 pt-4">
+                            <div>
+                                <h4 class="text-xl md:text-2xl font-bold mb-1 group-hover:text-gray-400 transition-colors">SOUND REACTIVE STAGE</h4>
+                                <p class="text-xs font-mono text-gray-500">INSTALLATION / MAX/MSP</p>
+                            </div>
+                            <span class="font-mono text-xs border border-gray-800 px-2 py-1">2023</span>
+                        </div>
+                    </article>
+
+                    <!-- Work Item 3 -->
+                    <article class="work-item group cursor-pointer">
+                        <div class="relative overflow-hidden bg-gray-900 aspect-[4/3] mb-6">
+                            <img src="https://images.unsplash.com/photo-1511447333015-45b65e60f6d5?auto=format&fit=crop&q=80&w=1000" 
+                                 class="absolute inset-0 w-full h-full object-cover grayscale transition-all duration-700 ease-out opacity-80" 
+                                 alt="Light Painting">
+                             <div class="work-overlay absolute inset-0 bg-black/40 opacity-0 transition-opacity duration-300 flex items-center justify-center backdrop-blur-sm">
+                                <span class="border border-white px-6 py-2 font-mono text-sm tracking-widest hover:bg-white hover:text-black transition-colors">VIEW CASE</span>
+                            </div>
+                        </div>
+                        <div class="flex justify-between items-start border-t border-gray-800 pt-4">
+                            <div>
+                                <h4 class="text-xl md:text-2xl font-bold mb-1 group-hover:text-gray-400 transition-colors">AR FASHION SHOW</h4>
+                                <p class="text-xs font-mono text-gray-500">AR / IOS / UNITY</p>
+                            </div>
+                            <span class="font-mono text-xs border border-gray-800 px-2 py-1">2023</span>
+                        </div>
+                    </article>
+
+                     <!-- Work Item 4 -->
+                     <article class="work-item group cursor-pointer md:mt-20">
+                        <div class="relative overflow-hidden bg-gray-900 aspect-[4/3] mb-6">
+                            <img src="https://images.unsplash.com/photo-1558591710-4b4a1ae0f04d?auto=format&fit=crop&q=80&w=1000" 
+                                 class="absolute inset-0 w-full h-full object-cover grayscale transition-all duration-700 ease-out opacity-80" 
+                                 alt="Code Screen">
+                             <div class="work-overlay absolute inset-0 bg-black/40 opacity-0 transition-opacity duration-300 flex items-center justify-center backdrop-blur-sm">
+                                <span class="border border-white px-6 py-2 font-mono text-sm tracking-widest hover:bg-white hover:text-black transition-colors">VIEW CASE</span>
+                            </div>
+                        </div>
+                        <div class="flex justify-between items-start border-t border-gray-800 pt-4">
+                            <div>
+                                <h4 class="text-xl md:text-2xl font-bold mb-1 group-hover:text-gray-400 transition-colors">GENERATIVE BRANDING</h4>
+                                <p class="text-xs font-mono text-gray-500">ALGORITHM / PRINT</p>
+                            </div>
+                            <span class="font-mono text-xs border border-gray-800 px-2 py-1">2022</span>
+                        </div>
+                    </article>
+
+                </div>
+            </div>
+        </section>
+
+        <!-- About / Philosophy Section -->
+        <section class="py-32 px-6 md:px-10 bg-[#0a0a0a]">
+            <div class="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-12 gap-10">
+                <div class="md:col-span-3">
+                    <h3 class="font-mono text-sm text-gray-500 tracking-widest uppercase mb-4">[ About Us ]</h3>
+                    <div class="w-10 h-[2px] bg-white mb-8"></div>
+                </div>
+                <div class="md:col-span-9">
+                    <p class="text-2xl md:text-4xl font-bold leading-tight mb-8">
+                        We bridge the gap between <span class="bg-white text-black px-1">Art</span> and <span class="bg-white text-black px-1">Technology</span>.
+                        Focusing on R&D-driven design, we explore new possibilities of expression through hardware, software, and visual experimentation.
+                    </p>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-8 font-mono text-xs md:text-sm text-gray-400 leading-relaxed">
+                        <p>
+                            私たちは、メディアアートとエンジニアリングの境界線上で活動するクリエイティブ集団です。
+                            既存の枠組みにとらわれない実験的なアプローチで、未知の体験を創造します。
+                        </p>
+                        <ul class="space-y-2">
+                            <li class="flex items-center gap-2">
+                                <span class="w-1 h-1 bg-white"></span> Creative Coding
+                            </li>
+                            <li class="flex items-center gap-2">
+                                <span class="w-1 h-1 bg-white"></span> Spatial Design
+                            </li>
+                            <li class="flex items-center gap-2">
+                                <span class="w-1 h-1 bg-white"></span> Interactive Installation
+                            </li>
+                            <li class="flex items-center gap-2">
+                                <span class="w-1 h-1 bg-white"></span> Hardware Prototyping
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-black text-white px-6 md:px-10 py-20 border-t border-gray-800 font-mono text-xs">
+        <div class="max-w-7xl mx-auto grid grid-cols-2 md:grid-cols-4 gap-10">
+            <div>
+                <h5 class="text-gray-500 mb-4">[ SOCIAL ]</h5>
+                <ul class="space-y-2">
+                    <li><a href="#" class="hover:text-gray-400 hover:ml-2 transition-all">TWITTER (X)</a></li>
+                    <li><a href="#" class="hover:text-gray-400 hover:ml-2 transition-all">INSTAGRAM</a></li>
+                    <li><a href="#" class="hover:text-gray-400 hover:ml-2 transition-all">GITHUB</a></li>
+                </ul>
+            </div>
+            <div>
+                <h5 class="text-gray-500 mb-4">[ CONTACT ]</h5>
+                <p class="mb-2">hello@portfolio.com</p>
+                <p>+81 3 0000 0000</p>
+                <p class="mt-4 text-gray-500">Tokyo, Japan</p>
+            </div>
+            <div class="col-span-2 md:text-right flex flex-col justify-between">
+                <div class="hidden md:block">
+                     <!-- SVG Logo Placeholder -->
+                    <svg width="40" height="40" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="2" class="ml-auto mb-4">
+                        <rect x="10" y="10" width="80" height="80" />
+                        <line x1="10" y1="10" x2="90" y2="90" />
+                        <line x1="90" y1="10" x2="10" y2="90" />
+                    </svg>
+                </div>
+                <p class="text-gray-600">
+                    &copy; 2024 PORTFOLIO INC.<br>
+                    ALL RIGHTS RESERVED.
+                </p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Interactive Canvas Script -->
+    <script>
+        /**
+         * Canvas Animation: Interactive Particle Network
+         * マウスの動きに反応するパーティクルとネットワーク線を描画し、
+         * 「テック感」と「コネクティビティ」を表現します。
+         */
+        const canvas = document.getElementById('bgCanvas');
+        const ctx = canvas.getContext('2d');
+        
+        let width, height;
+        let particles = [];
+        const particleCount = 60; // パーティクル数
+        const connectionDistance = 150; // 線を結ぶ距離
+        const mouseDistance = 200; // マウス反応距離
+
+        let mouse = { x: null, y: null };
+
+        // リサイズ処理
+        function resize() {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resize);
+        resize();
+
+        // マウス追従
+        window.addEventListener('mousemove', (e) => {
+            mouse.x = e.x;
+            mouse.y = e.y;
+        });
+        window.addEventListener('mouseout', () => {
+            mouse.x = null;
+            mouse.y = null;
+        });
+
+        class Particle {
+            constructor() {
+                this.x = Math.random() * width;
+                this.y = Math.random() * height;
+                this.vx = (Math.random() - 0.5) * 0.5; // ゆっくりとした動き
+                this.vy = (Math.random() - 0.5) * 0.5;
+                this.size = Math.random() * 2 + 1;
+            }
+
+            update() {
+                this.x += this.vx;
+                this.y += this.vy;
+
+                // 画面端の跳ね返り
+                if (this.x < 0 || this.x > width) this.vx *= -1;
+                if (this.y < 0 || this.y > height) this.vy *= -1;
+
+                // マウスとのインタラクション
+                if (mouse.x != null) {
+                    let dx = mouse.x - this.x;
+                    let dy = mouse.y - this.y;
+                    let distance = Math.sqrt(dx * dx + dy * dy);
+                    if (distance < mouseDistance) {
+                        const forceDirectionX = dx / distance;
+                        const forceDirectionY = dy / distance;
+                        const force = (mouseDistance - distance) / mouseDistance;
+                        const directionX = forceDirectionX * force * 0.5;
+                        const directionY = forceDirectionY * force * 0.5;
+                        this.vx += directionX;
+                        this.vy += directionY;
+                    }
+                }
+            }
+
+            draw() {
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.5)';
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        function initParticles() {
+            particles = [];
+            for (let i = 0; i < particleCount; i++) {
+                particles.push(new Particle());
+            }
+        }
+
+        function animate() {
+            ctx.clearRect(0, 0, width, height);
+            
+            for (let i = 0; i < particles.length; i++) {
+                particles[i].update();
+                particles[i].draw();
+
+                // パーティクル同士の線を結ぶ
+                for (let j = i; j < particles.length; j++) {
+                    let dx = particles[i].x - particles[j].x;
+                    let dy = particles[i].y - particles[j].y;
+                    let distance = Math.sqrt(dx * dx + dy * dy);
+
+                    if (distance < connectionDistance) {
+                        ctx.beginPath();
+                        // 距離に応じて透明度を変える
+                        let opacity = 1 - (distance / connectionDistance);
+                        ctx.strokeStyle = 'rgba(255, 255, 255, ' + opacity * 0.2 + ')';
+                        ctx.lineWidth = 1;
+                        ctx.moveTo(particles[i].x, particles[i].y);
+                        ctx.lineTo(particles[j].x, particles[j].y);
+                        ctx.stroke();
+                    }
+                }
+            }
+            requestAnimationFrame(animate);
+        }
+
+        initParticles();
+        animate();
+
+        // UI Interactions
+        const scrollDisplay = document.getElementById('scrollY');
+        window.addEventListener('scroll', () => {
+            if(scrollDisplay) {
+                scrollDisplay.innerText = Math.round(window.scrollY);
+            }
+        });
+
+        function toggleMenu() {
+            const menu = document.getElementById('mobileMenu');
+            const isClosed = menu.classList.contains('translate-x-full');
+            if (isClosed) {
+                menu.classList.remove('translate-x-full');
+            } else {
+                menu.classList.add('translate-x-full');
+            }
+        }
+
+        // 初期ローディングアニメーション
+        window.onload = () => {
+            let progress = 0;
+            const progressEl = document.getElementById('progress');
+            const loader = document.getElementById('loader');
+            
+            const interval = setInterval(() => {
+                progress += Math.floor(Math.random() * 10) + 5;
+                if (progress > 100) progress = 100;
+                progressEl.innerText = progress.toString().padStart(2, '0');
+                
+                if (progress === 100) {
+                    clearInterval(interval);
+                    setTimeout(() => {
+                        loader.classList.add('loader-hide');
+                    }, 500);
+                }
+            }, 100);
+        };
+    </script>
+    <script>
+        lucide.createIcons();
+    </script>
+</body>
+</html>
